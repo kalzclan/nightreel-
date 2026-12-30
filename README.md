@@ -1,8 +1,8 @@
-# nightreel Media Player
+# Nightreel
 
 <div align="center">
 
-<img src="frontend/public/icon.svg" width="128" height="128" alt="Lumen Media Player Icon" />
+<img src="frontend/public/icon.svg" width="128" height="128" alt="Nightreel Icon" />
 
 ### The High-Performance Native Desktop Media Player Built with Rust, Tauri v2, and libmpv
 
@@ -11,8 +11,6 @@
 [![Tauri: v2](https://img.shields.io/badge/Tauri-v2-blueviolet.svg?logo=tauri)](https://v2.tauri.app)
 [![React: 18](https://img.shields.io/badge/React-18-61dafb.svg?logo=react)](https://react.dev)
 [![Engine: libmpv](https://img.shields.io/badge/Engine-libmpv-critical.svg)](https://mpv.io)
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-isahildhillon-yellow?logo=buy-me-a-coffee)](https://buymeacoffee.com/isahildhillon)
-[![GitHub Sponsors](https://img.shields.io/badge/Sponsor-dhillonsahil-ea4aaa?logo=github-sponsors)](https://github.com/sponsors/dhillonsahil)
 
 </div>
 
@@ -20,13 +18,13 @@
 
 ## 📖 Overview
 
-**Lumen Media Player** is a modern, blazing-fast desktop media player built for power users. Unlike traditional desktop wrappers that attempt to demux or render media inside Chromium or HTML5 `<video>`, Lumen uses **native `libmpv`** as its sole playback engine, combined with hardware Direct3D11 rendering directly attached to the OS window handle (`HWND` / `X11 wid`).
+**Nightreel** is a modern, blazing-fast desktop media player built for power users. Unlike traditional desktop wrappers that attempt to demux or render media inside Chromium or HTML5 `<video>`, Nightreel uses **native `libmpv`** as its sole playback engine, combined with hardware Direct3D11 rendering directly attached to the OS window handle (`HWND` / `X11 wid`).
 
 The React 18 + TypeScript frontend acts strictly as a high-performance **glassmorphic control surface** that floats above the native video surface.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                 Lumen Media Player Desktop App              │
+│                    Nightreel Desktop App                    │
 ├─────────────────────────────────────────────────────────────┤
 │  React 18 Control Surface (Vite + Vanilla CSS Glassmorphism) │
 │    ├── TitleBar (Branding, Diagnostics, Screenshots, Heart) │
@@ -76,7 +74,7 @@ The React 18 + TypeScript frontend acts strictly as a high-performance **glassmo
 
 ## 🛠️ Developer Setup & Forking Guide
 
-If you wish to fork Lumen, contribute to development, or build from source, follow this step-by-step guide.
+If you wish to fork Nightreel, contribute to development, or build from source, follow this step-by-step guide.
 
 ### 1. Prerequisites
 
@@ -110,9 +108,9 @@ brew install mpv
 ### 2. Clone and Setup
 
 ```bash
-# Clone your fork
-git clone https://github.com/dhillonsahil/lumen.git
-cd lumen
+# Clone the repository
+git clone https://github.com/kalzclan/nightreel-.git
+cd nightreel-
 
 # Install frontend dependencies
 npm --prefix frontend install
@@ -144,7 +142,7 @@ cargo tauri dev
 
 ### 4. Running the Test Suite
 
-Lumen has a comprehensive test suite covering the SQLite library, playlist parsing, MpvBackend lifecycle, and media pipeline acceptance tests:
+Nightreel has a comprehensive test suite covering the SQLite library, playlist parsing, MpvBackend lifecycle, and media pipeline acceptance tests:
 
 ```powershell
 # Run all workspace unit and integration tests
@@ -211,17 +209,7 @@ Installers will be generated in `src-tauri/target/release/bundle/nsis/` and `msi
 
 ---
 
-## ☕ Support & Sponsoring
-
-Lumen v2 is 100% free and open-source software created by independent developers. If you enjoy using Lumen or it saves you time, please consider supporting ongoing maintenance and feature development!
-
-- ☕ **Buy Me a Coffee**: [https://buymeacoffee.com/isahildhillon](https://buymeacoffee.com/isahildhillon)
-- 💖 **GitHub Sponsors**: [https://github.com/sponsors/dhillonsahil](https://github.com/sponsors/dhillonsahil)
-- ⭐ **Star the Repository**: [https://github.com/dhillonsahil/lumen](https://github.com/dhillonsahil/lumen)
-
----
-
 ## 📜 License
 
-Lumen is licensed under the [MIT License](LICENSE).
+Nightreel is licensed under the [MIT License](LICENSE).
 Built with [Tauri](https://tauri.app) and powered by [mpv](https://mpv.io).
