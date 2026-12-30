@@ -1,4 +1,4 @@
-# Lumen Media Player
+# nightreel Media Player
 
 <div align="center">
 
