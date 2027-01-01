@@ -6,10 +6,8 @@ import { ContextMenu } from './components/ContextMenu';
 import { TrackSelectionModal } from './modals/TrackSelectionModal';
 import { EqualizerModal } from './modals/EqualizerModal';
 import { VideoAdjustmentsModal } from './modals/VideoAdjustmentsModal';
-import { OpenUrlModal } from './modals/OpenUrlModal';
 import { SettingsModal } from './modals/SettingsModal';
 import { DiagnosticModal } from './modals/DiagnosticModal';
-import { SponsorModal } from './modals/SponsorModal';
 import { PlaylistDrawer } from './drawers/PlaylistDrawer';
 import { LibraryDrawer } from './drawers/LibraryDrawer';
 import { usePlayerStore } from './stores/playerStore';
@@ -17,7 +15,6 @@ import { useShortcuts } from './hooks/useShortcuts';
 import {
   Film,
   FolderOpen,
-  Globe,
   Play,
   Volume2,
   VolumeX,
@@ -43,7 +40,6 @@ export const App: React.FC = () => {
     controlsVisible,
     setControlsVisible,
     activeModal,
-    setActiveModal,
     activeDrawer,
     openMedia,
     openFolder,
@@ -431,14 +427,6 @@ export const App: React.FC = () => {
                 <span>Open Folder...</span>
               </button>
 
-              <button
-                className="glass-btn"
-                style={{ padding: '10px 18px', fontSize: '13px' }}
-                onClick={() => setActiveModal('open_url')}
-              >
-                <Globe size={16} />
-                <span>Open URL...</span>
-              </button>
             </div>
 
             {/* Drag & Drop Hint */}
@@ -681,11 +669,6 @@ export const App: React.FC = () => {
             <VideoAdjustmentsModal />
           </div>
         )}
-        {activeModal === 'open_url' && (
-          <div className="interactive">
-            <OpenUrlModal />
-          </div>
-        )}
         {activeModal === 'settings' && (
           <div className="interactive">
             <SettingsModal />
@@ -696,12 +679,6 @@ export const App: React.FC = () => {
             <DiagnosticModal />
           </div>
         )}
-        {activeModal === 'sponsor' && (
-          <div className="interactive">
-            <SponsorModal />
-          </div>
-        )}
-
         {/* Drawers */}
         <div className="interactive">
           <PlaylistDrawer />

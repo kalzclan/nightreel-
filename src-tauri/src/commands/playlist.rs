@@ -20,6 +20,9 @@ pub async fn add_to_playlist(
     let mut pl = state.playlist.write().await;
     for p in paths {
         let clean = normalize_path(&p);
+        if MediaSource::is_network_location(&clean) || MediaSource::is_network_location(&p) {
+            continue;
+        }
         pl.add(PlaylistItem::new(clean, None, None));
     }
     Ok(pl.clone())
@@ -144,13 +147,22 @@ pub async fn import_playlist(
     let content = fs::read_to_string(&path)
         .map_err(|e| LumenError::Io(format!("Failed to read playlist file: {}", e)))?;
 
-    let new_pl = if path.ends_with(".pls") || content.contains("[playlist]") {
+    let mut new_pl = if path.ends_with(".pls") || content.contains("[playlist]") {
         Playlist::from_pls(&content)
     } else if path.ends_with(".xspf") || content.contains("<playlist") {
         Playlist::from_xspf(&content)
     } else {
         Playlist::from_m3u(&content)
     };
+
+    new_pl
+        .items
+        .retain(|item| !MediaSource::is_network_location(&item.path));
+    if new_pl.items.is_empty() {
+        new_pl.current_index = None;
+    } else if new_pl.current_index.unwrap_or(0) >= new_pl.items.len() {
+        new_pl.current_index = Some(0);
+    }
 
     let mut pl = state.playlist.write().await;
     *pl = new_pl;

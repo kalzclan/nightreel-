@@ -8,8 +8,22 @@ pub enum MediaSource {
 }
 
 impl MediaSource {
+    pub fn is_network_location(s: &str) -> bool {
+        let lower = s.trim().to_ascii_lowercase();
+        lower.starts_with("http://")
+            || lower.starts_with("https://")
+            || lower.starts_with("rtsp://")
+            || lower.starts_with("rtsps://")
+            || lower.starts_with("rtmp://")
+            || lower.starts_with("rtmps://")
+            || lower.starts_with("udp://")
+            || lower.starts_with("rtp://")
+            || lower.starts_with("mms://")
+            || lower.starts_with("mmsh://")
+    }
+
     pub fn from_path_or_url(s: &str) -> Self {
-        if s.starts_with("http://") || s.starts_with("https://") {
+        if Self::is_network_location(s) {
             MediaSource::Url(s.to_string())
         } else {
             MediaSource::File(PathBuf::from(s))
@@ -206,4 +220,18 @@ pub struct MpvDiagnostics {
     pub current_audio_track: Option<MediaTrack>,
     pub current_sub_track: Option<MediaTrack>,
     pub recent_error: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MediaSource;
+
+    #[test]
+    fn detects_network_locations() {
+        assert!(MediaSource::is_network_location("https://example.com/stream.m3u8"));
+        assert!(MediaSource::is_network_location("HTTP://cdn.example/video.mp4"));
+        assert!(MediaSource::is_network_location("rtsp://camera.local/live"));
+        assert!(!MediaSource::is_network_location(r"C:\Videos\clip.mp4"));
+        assert!(!MediaSource::is_network_location("file:///C:/Videos/clip.mp4"));
+    }
 }

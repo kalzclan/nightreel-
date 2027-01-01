@@ -98,16 +98,10 @@ impl MpvBackend {
         mpv.set_option_string("input-default-bindings", "no")?;
         mpv.set_option_string("input-vo-keyboard", "no")?;
 
-        // Network streaming & HLS/DASH/Direct URL protocol options
-        let _ = mpv.set_option_string(
-            "user-agent",
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        );
-        let _ = mpv.set_option_string("tls-verify", "no");
+        // Local playback only: keep demuxer cache, disable URL helpers and youtube-dl.
         let _ = mpv.set_option_string("demuxer-max-bytes", "150MiB");
         let _ = mpv.set_option_string("demuxer-max-back-bytes", "50MiB");
-        let _ = mpv.set_option_string("stream-buffer-size", "4MiB");
-        let _ = mpv.set_option_string("ytdl", "yes");
+        let _ = mpv.set_option_string("ytdl", "no");
 
         // Hardware decoding
         let hwdec_mode = hwdec.unwrap_or("auto-safe");
@@ -314,22 +308,11 @@ impl MediaBackend for MpvBackend {
         let path_str = source.as_str();
         info!("Loading media: {}", path_str);
 
-        // For HTTP/HTTPS streams, configure referrer to satisfy CDN hotlink protection
-        if path_str.starts_with("http://") || path_str.starts_with("https://") {
-            if path_str.contains("livepush") {
-                let _ = self.mpv.set_property_string("referrer", "https://livepush.io/");
-            } else if let Some(scheme_end) = path_str.find("://") {
-                let after_scheme = &path_str[scheme_end + 3..];
-                let host = if let Some(slash) = after_scheme.find('/') {
-                    &after_scheme[..slash]
-                } else {
-                    after_scheme
-                };
-                let ref_url = format!("https://{}/", host);
-                let _ = self.mpv.set_property_string("referrer", &ref_url);
-            }
-        } else {
-            let _ = self.mpv.set_property_string("referrer", "");
+        if matches!(source, MediaSource::Url(_)) || MediaSource::is_network_location(&path_str) {
+            return Err(PlaybackError::LoadFailed {
+                path: path_str,
+                message: "Network and online media are disabled; open a local file instead".to_string(),
+            });
         }
 
         {

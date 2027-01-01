@@ -52,9 +52,6 @@ export const useShortcuts = () => {
             const paths = await pickMediaFiles();
             if (paths.length > 0) openMedia(paths);
           }
-        } else if (e.key === 'u' || e.key === 'U') {
-          e.preventDefault();
-          setActiveModal('open_url');
         } else if (e.key === 'b' || e.key === 'B') {
           e.preventDefault();
           setActiveDrawer(activeDrawer === 'library' ? null : 'library');
