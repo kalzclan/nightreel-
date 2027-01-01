@@ -13,9 +13,9 @@ Lumen v2 integrates directly with `libmpv-2.dll`.
    ```bash
    npm --prefix frontend run build
    ```
-2. Build Tauri release binary:
+2. Build Tauri release binary with the production asset protocol:
    ```bash
-   cargo build --release -p lumen-app
+   cargo build --release -p lumen-app --features custom-protocol
    ```
 3. Copy `libmpv-2.dll` to target directory:
    ```powershell

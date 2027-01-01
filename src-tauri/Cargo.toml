@@ -32,3 +32,8 @@ tauri-plugin-single-instance = "2"
 
 [target."cfg(windows)".dependencies]
 winreg = "0.56"
+
+[features]
+# Production / packaged builds must enable this so the webview loads the
+# embedded frontend instead of the Vite dev server at localhost:5173.
+custom-protocol = ["tauri/custom-protocol"]
