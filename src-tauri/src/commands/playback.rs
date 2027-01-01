@@ -61,6 +61,14 @@ pub(crate) async fn maybe_resume_local(state: &AppState, path: &str) {
     }
     if let Some(resume_pos) = state.library.get_resume_position(path) {
         info!("Resuming {} at {}s", path, resume_pos);
+        // loadfile is asynchronous; seeking before the file is ready is ignored.
+        for _ in 0..40 {
+            let st = state.backend.get_status().await;
+            if st.duration > 0.0 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
         let _ = state
             .backend
             .seek(Duration::from_secs_f64(resume_pos))
