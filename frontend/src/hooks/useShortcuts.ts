@@ -19,16 +19,25 @@ export const useShortcuts = () => {
     isFullscreen,
     toggleFullscreen,
     toggleMiniPlayer,
+    toggleAlwaysOnTop,
     cycleAbLoop,
     cycleAspectRatio,
     openSettings,
     openMedia,
     openFolder,
+    setSpeed,
+    frameStep,
+    addBookmark,
+    adjustZoom,
+    resetZoom,
+    audioDelay,
+    subtitleDelay,
+    setAudioDelay,
+    setSubtitleDelay,
   } = usePlayerStore();
 
   useEffect(() => {
     const handleKeyDown = async (e: KeyboardEvent) => {
-      // Ignore if user is currently typing inside an input or textarea
       const target = e.target as HTMLElement;
       if (
         target.tagName === 'INPUT' ||
@@ -44,20 +53,37 @@ export const useShortcuts = () => {
         if (e.key === 'o' || e.key === 'O') {
           e.preventDefault();
           if (e.shiftKey) {
-            // Open Folder (Ctrl+Shift+O)
             const folder = await pickFolder();
             if (folder) openFolder(folder);
           } else {
-            // Open File (Ctrl+O)
             const paths = await pickMediaFiles();
             if (paths.length > 0) openMedia(paths);
           }
+        } else if ((e.key === 'b' || e.key === 'B') && e.shiftKey) {
+          e.preventDefault();
+          setActiveDrawer(activeDrawer === 'bookmarks' ? null : 'bookmarks');
         } else if (e.key === 'b' || e.key === 'B') {
           e.preventDefault();
           setActiveDrawer(activeDrawer === 'library' ? null : 'library');
+        } else if (e.key === 'd' || e.key === 'D') {
+          e.preventDefault();
+          addBookmark();
+        } else if (e.key === 't' || e.key === 'T') {
+          e.preventDefault();
+          toggleAlwaysOnTop();
         } else if (e.key === 'm' || e.key === 'M') {
           e.preventDefault();
           toggleMiniPlayer();
+        } else if (e.code === 'BracketRight') {
+          e.preventDefault();
+          const next = Math.round((audioDelay + 0.05) * 1000) / 1000;
+          setAudioDelay(next);
+          usePlayerStore.getState().showHud(`Audio delay ${Math.round(next * 1000)}ms`, 'audio');
+        } else if (e.code === 'BracketLeft') {
+          e.preventDefault();
+          const next = Math.round((audioDelay - 0.05) * 1000) / 1000;
+          setAudioDelay(next);
+          usePlayerStore.getState().showHud(`Audio delay ${Math.round(next * 1000)}ms`, 'audio');
         } else if (e.key === 'ArrowRight') {
           e.preventDefault();
           seekRelative(60);
@@ -68,7 +94,26 @@ export const useShortcuts = () => {
         return;
       }
 
-      // Single Key shortcuts
+      if (e.shiftKey && e.code === 'BracketRight') {
+        e.preventDefault();
+        const next = Math.round((subtitleDelay + 0.05) * 1000) / 1000;
+        setSubtitleDelay(next);
+        usePlayerStore.getState().showHud(`Subtitle delay ${Math.round(next * 1000)}ms`, 'sub');
+        return;
+      }
+      if (e.shiftKey && e.code === 'BracketLeft') {
+        e.preventDefault();
+        const next = Math.round((subtitleDelay - 0.05) * 1000) / 1000;
+        setSubtitleDelay(next);
+        usePlayerStore.getState().showHud(`Subtitle delay ${Math.round(next * 1000)}ms`, 'sub');
+        return;
+      }
+      if (e.shiftKey && (e.key === 'Z' || e.key === 'z')) {
+        e.preventDefault();
+        adjustZoom(-0.1);
+        return;
+      }
+
       switch (e.key.toLowerCase()) {
         case ' ':
         case 'k':
@@ -157,6 +202,52 @@ export const useShortcuts = () => {
           e.preventDefault();
           setActiveDrawer(activeDrawer === 'playlist' ? null : 'playlist');
           break;
+
+        case '.':
+          e.preventDefault();
+          frameStep(true);
+          break;
+
+        case ',':
+          e.preventDefault();
+          frameStep(false);
+          break;
+
+        case ']':
+          e.preventDefault();
+          setSpeed(Math.min(4.0, Math.round((status.speed + 0.25) * 100) / 100));
+          break;
+
+        case '[':
+          e.preventDefault();
+          setSpeed(Math.max(0.25, Math.round((status.speed - 0.25) * 100) / 100));
+          break;
+
+        case '\\':
+          e.preventDefault();
+          setSpeed(1.0);
+          break;
+
+        case 'z':
+          e.preventDefault();
+          adjustZoom(0.1);
+          break;
+
+        case '=':
+        case '+':
+          e.preventDefault();
+          adjustZoom(0.1);
+          break;
+
+        case '-':
+          e.preventDefault();
+          adjustZoom(-0.1);
+          break;
+
+        case '0':
+          e.preventDefault();
+          resetZoom();
+          break;
       }
     };
 
@@ -178,10 +269,20 @@ export const useShortcuts = () => {
     isFullscreen,
     toggleFullscreen,
     toggleMiniPlayer,
+    toggleAlwaysOnTop,
     cycleAbLoop,
     cycleAspectRatio,
     openSettings,
     openMedia,
     openFolder,
+    setSpeed,
+    frameStep,
+    addBookmark,
+    adjustZoom,
+    resetZoom,
+    audioDelay,
+    subtitleDelay,
+    setAudioDelay,
+    setSubtitleDelay,
   ]);
 };

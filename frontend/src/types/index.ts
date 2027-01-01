@@ -93,6 +93,14 @@ export interface LibraryItem {
   format: string;
 }
 
+export interface Bookmark {
+  id: number;
+  path: string;
+  title: string;
+  position: number;
+  created_at: string;
+}
+
 export interface EqualizerState {
   enabled: boolean;
   preset: string;

@@ -13,11 +13,13 @@ export const TrackSelectionModal: React.FC = () => {
     setAudioDelay,
     setSubtitleDelay,
     setActiveModal,
+    audioDelay,
+    subtitleDelay,
   } = usePlayerStore();
 
   const [activeTab, setActiveTab] = useState<'audio' | 'subtitles'>('audio');
-  const [audioDelayMs, setAudioDelayMs] = useState<number>(0);
-  const [subDelayMs, setSubDelayMs] = useState<number>(0);
+  const audioDelayMs = Math.round(audioDelay * 1000);
+  const subDelayMs = Math.round(subtitleDelay * 1000);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const audioTracks = tracks.filter((t) => t.track_type === 'audio');
@@ -25,23 +27,19 @@ export const TrackSelectionModal: React.FC = () => {
 
   const handleAdjustAudioDelay = (deltaMs: number) => {
     const nextMs = audioDelayMs + deltaMs;
-    setAudioDelayMs(nextMs);
     setAudioDelay(nextMs / 1000.0);
   };
 
   const handleSetAudioDelayMs = (ms: number) => {
-    setAudioDelayMs(ms);
     setAudioDelay(ms / 1000.0);
   };
 
   const handleAdjustSubDelay = (deltaMs: number) => {
     const nextMs = subDelayMs + deltaMs;
-    setSubDelayMs(nextMs);
     setSubtitleDelay(nextMs / 1000.0);
   };
 
   const handleSetSubDelayMs = (ms: number) => {
-    setSubDelayMs(ms);
     setSubtitleDelay(ms / 1000.0);
   };
 

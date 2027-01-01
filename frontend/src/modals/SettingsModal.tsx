@@ -166,14 +166,23 @@ export const SettingsModal: React.FC = () => {
     { action: 'Seek +5s / -5s', keys: 'Right / Left' },
     { action: 'Seek +60s / -60s', keys: 'Shift + Right / Left' },
     { action: 'Volume Up / Down (up to 200%)', keys: 'Up / Down (or Mouse Wheel)' },
-    { action: 'Frame Scrub', keys: 'Shift + Mouse Wheel' },
+    { action: 'Seek +5s / -5s with mouse wheel', keys: 'Shift + Mouse Wheel' },
+    { action: 'Previous / Next Track', keys: 'P / N' },
+    { action: 'Frame Step Back / Forward', keys: ', / .' },
+    { action: 'Playback Speed Down / Up / Reset', keys: '[ / ] / \\' },
     { action: 'Cycle Aspect Ratio', keys: 'A' },
+    { action: 'Zoom In / Out / Reset', keys: 'Z or + / Shift+Z or - / 0' },
     { action: 'A-B Loop (Set A -> Set B -> Clear)', keys: 'L' },
-    { action: 'Mini-Player (PiP mode)', keys: 'P or Shift+P' },
+    { action: 'Mini-Player (PiP mode)', keys: 'Ctrl + M' },
+    { action: 'Always on Top', keys: 'Ctrl + T' },
     { action: 'Toggle Fullscreen', keys: 'F' },
     { action: 'Mute / Unmute', keys: 'M' },
-    { action: 'Audio & Subtitle Tracks', keys: 'S or S' },
+    { action: 'Audio & Subtitle Tracks and Delays', keys: 'T' },
+    { action: 'Audio Delay -50ms / +50ms', keys: 'Ctrl + [ / Ctrl + ]' },
+    { action: 'Subtitle Delay -50ms / +50ms', keys: 'Shift + [ / Shift + ]' },
     { action: 'Take Screenshot', keys: 'S' },
+    { action: 'Add Bookmark', keys: 'Ctrl + D' },
+    { action: 'Bookmarks', keys: 'Ctrl + Shift + B' },
     { action: 'Open File(s)', keys: 'Ctrl + O' },
     { action: 'Open Folder', keys: 'Ctrl + Shift + O' },
     { action: 'Playlist Queue', keys: 'Q' },
@@ -473,6 +482,27 @@ export const SettingsModal: React.FC = () => {
                   </button>
                 ))}
               </div>
+            </div>
+
+            {/* Zoom */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+                <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  Zoom (Shortcuts: Z / Shift+Z, 0 to reset)
+                </span>
+                <span style={{ color: 'var(--accent-light)', fontWeight: 600 }}>
+                  {videoAdjustments.zoom.toFixed(2)}x
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0.5}
+                max={3.0}
+                step={0.05}
+                value={videoAdjustments.zoom}
+                onChange={(e) => setVideoAdjustments({ zoom: parseFloat(e.target.value) })}
+                className="slider"
+              />
             </div>
 
             {/* Color Sliders */}

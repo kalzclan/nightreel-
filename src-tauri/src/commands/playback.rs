@@ -42,7 +42,7 @@ fn file_path_to_string(fp: tauri_plugin_dialog::FilePath) -> String {
     normalize_path(&raw)
 }
 
-async fn save_current_resume(state: &AppState) {
+pub(crate) async fn save_current_resume(state: &AppState) {
     let st = state.backend.get_status().await;
     if let Some(path) = st.path {
         if st.position > 3.0 && st.duration > 0.0 {
@@ -51,6 +51,20 @@ async fn save_current_resume(state: &AppState) {
                 .library
                 .save_resume_position(&path, &title, st.position, st.duration);
         }
+    }
+}
+
+pub(crate) async fn maybe_resume_local(state: &AppState, path: &str) {
+    let enabled = state.settings.read().await.resume_playback;
+    if !enabled {
+        return;
+    }
+    if let Some(resume_pos) = state.library.get_resume_position(path) {
+        info!("Resuming {} at {}s", path, resume_pos);
+        let _ = state
+            .backend
+            .seek(Duration::from_secs_f64(resume_pos))
+            .await;
     }
 }
 
@@ -92,15 +106,7 @@ pub async fn open_media(
         let source = MediaSource::from_path_or_url(&first_item.path);
         state.backend.load(&source).await?;
         state.backend.play().await?;
-
-        // Check resume position
-        if let Some(resume_pos) = state.library.get_resume_position(&first_item.path) {
-            info!("Resuming {} at {}s", first_item.path, resume_pos);
-            let _ = state
-                .backend
-                .seek(Duration::from_secs_f64(resume_pos))
-                .await;
-        }
+        maybe_resume_local(&state, &first_item.path).await;
     }
 
     Ok(cloned_pl)
@@ -109,6 +115,7 @@ pub async fn open_media(
 #[tauri::command]
 pub async fn open_folder(path: String, state: State<'_, AppState>) -> Result<Playlist, LumenError> {
     let clean = normalize_path(&path);
+    save_current_resume(&state).await;
     let items = state.library.scan_folder(Path::new(&clean))?;
     if items.is_empty() {
         return Ok(state.playlist.read().await.clone());
@@ -132,6 +139,7 @@ pub async fn open_folder(path: String, state: State<'_, AppState>) -> Result<Pla
         let source = MediaSource::from_path_or_url(&first.path);
         state.backend.load(&source).await?;
         state.backend.play().await?;
+        maybe_resume_local(&state, &first.path).await;
     }
 
     Ok(cloned_pl)
@@ -396,11 +404,36 @@ pub async fn toggle_fullscreen(window: tauri::WebviewWindow) -> Result<bool, Lum
 }
 
 #[tauri::command]
-pub async fn toggle_mini_player(window: tauri::WebviewWindow) -> Result<bool, LumenError> {
-    let is_top = window
-        .is_always_on_top()
-        .map_err(|e| LumenError::Platform(e.to_string()))?;
-    if !is_top {
+pub async fn toggle_always_on_top(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+) -> Result<bool, LumenError> {
+    use std::sync::atomic::Ordering;
+    let next = !state.always_on_top_pref.load(Ordering::SeqCst);
+    state.always_on_top_pref.store(next, Ordering::SeqCst);
+    if !state.mini_player.load(Ordering::SeqCst) {
+        window
+            .set_always_on_top(next)
+            .map_err(|e| LumenError::Platform(e.to_string()))?;
+    }
+    info!("Always on top: {}", next);
+    Ok(next)
+}
+
+#[tauri::command]
+pub async fn get_always_on_top(state: State<'_, AppState>) -> Result<bool, LumenError> {
+    use std::sync::atomic::Ordering;
+    Ok(state.always_on_top_pref.load(Ordering::SeqCst))
+}
+
+#[tauri::command]
+pub async fn toggle_mini_player(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+) -> Result<bool, LumenError> {
+    use std::sync::atomic::Ordering;
+    let is_mini = state.mini_player.load(Ordering::SeqCst);
+    if !is_mini {
         // 1. If currently in fullscreen, exit fullscreen first
         if let Ok(true) = window.is_fullscreen() {
             let _ = window.set_fullscreen(false);
@@ -433,18 +466,21 @@ pub async fn toggle_mini_player(window: tauri::WebviewWindow) -> Result<bool, Lu
             }));
         }
 
-        // 5. Pin always on top
+        // 5. Pin always on top while the compact player is active
         let _ = window.set_always_on_top(true);
+        state.mini_player.store(true, Ordering::SeqCst);
         info!("Activated mini player mode");
         Ok(true)
     } else {
-        // Exit mini player: unpin always on top, restore standard 1280x720 window, and center
-        let _ = window.set_always_on_top(false);
+        // Exit mini player: restore the independent always-on-top preference
+        let stay_on_top = state.always_on_top_pref.load(Ordering::SeqCst);
+        let _ = window.set_always_on_top(stay_on_top);
         let _ = window.set_size(tauri::Size::Logical(tauri::LogicalSize {
             width: 1280.0,
             height: 720.0,
         }));
         let _ = window.center();
+        state.mini_player.store(false, Ordering::SeqCst);
         info!("Deactivated mini player mode");
         Ok(false)
     }

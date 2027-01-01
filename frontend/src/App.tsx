@@ -10,6 +10,7 @@ import { SettingsModal } from './modals/SettingsModal';
 import { DiagnosticModal } from './modals/DiagnosticModal';
 import { PlaylistDrawer } from './drawers/PlaylistDrawer';
 import { LibraryDrawer } from './drawers/LibraryDrawer';
+import { BookmarkDrawer } from './drawers/BookmarkDrawer';
 import { usePlayerStore } from './stores/playerStore';
 import { useShortcuts } from './hooks/useShortcuts';
 import {
@@ -685,6 +686,9 @@ export const App: React.FC = () => {
         </div>
         <div className="interactive">
           <LibraryDrawer />
+        </div>
+        <div className="interactive">
+          <BookmarkDrawer />
         </div>
 
         {/* Context Menu */}

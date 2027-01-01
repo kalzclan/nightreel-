@@ -27,6 +27,15 @@ pub struct LibraryItem {
     pub format: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Bookmark {
+    pub id: i64,
+    pub path: String,
+    pub title: String,
+    pub position: f64,
+    pub created_at: String,
+}
+
 pub struct MediaLibrary {
     conn: Arc<Mutex<Connection>>,
 }
@@ -62,6 +71,16 @@ impl MediaLibrary {
             );
 
             CREATE INDEX IF NOT EXISTS idx_history_played ON media_history(last_played_at DESC);
+
+            CREATE TABLE IF NOT EXISTS media_bookmarks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                path TEXT NOT NULL,
+                title TEXT NOT NULL,
+                position REAL NOT NULL,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_bookmarks_created ON media_bookmarks(created_at DESC);
             ",
         )
         .map_err(|e| LumenError::Library(format!("Failed to initialize tables: {}", e)))?;
@@ -282,6 +301,79 @@ impl MediaLibrary {
 
         Ok(rows.flatten().collect())
     }
+
+    pub fn add_bookmark(
+        &self,
+        path: &str,
+        title: &str,
+        position: f64,
+    ) -> Result<Bookmark, LumenError> {
+        let conn = self.conn.lock().unwrap();
+        let now = Utc::now().to_rfc3339();
+        conn.execute(
+            "INSERT INTO media_bookmarks (path, title, position, created_at)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![path, title, position, now],
+        )
+        .map_err(|e| LumenError::Library(format!("Failed to save bookmark: {}", e)))?;
+
+        Ok(Bookmark {
+            id: conn.last_insert_rowid(),
+            path: path.to_string(),
+            title: title.to_string(),
+            position,
+            created_at: now,
+        })
+    }
+
+    pub fn list_bookmarks(&self) -> Result<Vec<Bookmark>, LumenError> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn
+            .prepare(
+                "SELECT id, path, title, position, created_at
+                 FROM media_bookmarks ORDER BY created_at DESC",
+            )
+            .map_err(|e| LumenError::Library(e.to_string()))?;
+
+        let rows = stmt
+            .query_map([], |row| {
+                Ok(Bookmark {
+                    id: row.get(0)?,
+                    path: row.get(1)?,
+                    title: row.get(2)?,
+                    position: row.get(3)?,
+                    created_at: row.get(4)?,
+                })
+            })
+            .map_err(|e| LumenError::Library(e.to_string()))?;
+
+        Ok(rows.flatten().collect())
+    }
+
+    pub fn get_bookmark(&self, id: i64) -> Result<Bookmark, LumenError> {
+        let conn = self.conn.lock().unwrap();
+        conn.query_row(
+            "SELECT id, path, title, position, created_at FROM media_bookmarks WHERE id = ?1",
+            params![id],
+            |row| {
+                Ok(Bookmark {
+                    id: row.get(0)?,
+                    path: row.get(1)?,
+                    title: row.get(2)?,
+                    position: row.get(3)?,
+                    created_at: row.get(4)?,
+                })
+            },
+        )
+        .map_err(|e| LumenError::Library(format!("Bookmark not found: {}", e)))
+    }
+
+    pub fn remove_bookmark(&self, id: i64) -> Result<(), LumenError> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute("DELETE FROM media_bookmarks WHERE id = ?1", params![id])
+            .map_err(|e| LumenError::Library(e.to_string()))?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -303,6 +395,32 @@ mod tests {
         let history = lib.get_recent_history(10).expect("Failed to get history");
         assert_eq!(history.len(), 1);
         assert_eq!(history[0].title, "Movie");
+
+        let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    #[test]
+    fn test_sqlite_bookmarks() {
+        let temp_dir = std::env::temp_dir().join(format!("lumen_bm_{}", std::process::id()));
+        let db_path = temp_dir.join("test_bm.db");
+
+        let lib = MediaLibrary::new(&db_path).expect("Failed to init db");
+        let saved = lib
+            .add_bookmark("C:/media/movie.mkv", "Movie", 42.0)
+            .expect("Failed to add bookmark");
+        assert!(saved.id > 0);
+        assert_eq!(saved.position, 42.0);
+
+        let listed = lib.list_bookmarks().expect("Failed to list bookmarks");
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].title, "Movie");
+
+        let loaded = lib.get_bookmark(saved.id).expect("Failed to get bookmark");
+        assert_eq!(loaded.path, "C:/media/movie.mkv");
+
+        lib.remove_bookmark(saved.id).expect("Failed to remove bookmark");
+        let listed = lib.list_bookmarks().expect("Failed to list bookmarks");
+        assert!(listed.is_empty());
 
         let _ = std::fs::remove_dir_all(temp_dir);
     }

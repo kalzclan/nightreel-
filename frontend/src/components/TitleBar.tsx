@@ -7,6 +7,7 @@ import {
   Cpu,
   Zap,
   X,
+  Pin,
 } from 'lucide-react';
 import { usePlayerStore } from '../stores/playerStore';
 import { pickMediaFiles, pickFolder } from '../utils/filePicker';
@@ -20,6 +21,8 @@ export const TitleBar: React.FC = () => {
     takeScreenshot,
     activeModal,
     openSettings,
+    isAlwaysOnTop,
+    toggleAlwaysOnTop,
   } = usePlayerStore();
 
   const handleOpenFile = async () => {
@@ -183,6 +186,15 @@ export const TitleBar: React.FC = () => {
           title="Take Screenshot (S)"
         >
           <Camera size={15} />
+        </button>
+
+        <button
+          className={`glass-btn glass-btn-icon ${isAlwaysOnTop ? 'active' : ''}`}
+          style={{ width: '32px', height: '32px' }}
+          onClick={() => toggleAlwaysOnTop()}
+          title="Always on Top (Ctrl+T)"
+        >
+          <Pin size={15} />
         </button>
 
         <button

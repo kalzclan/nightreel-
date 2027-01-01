@@ -10,6 +10,7 @@ import {
   Playlist,
   HistoryItem,
   LibraryItem,
+  Bookmark,
   EqualizerState,
   VideoAdjustments,
   AppSettings,
@@ -25,6 +26,9 @@ interface PlayerStore {
   playlist: Playlist;
   history: HistoryItem[];
   library: LibraryItem[];
+  bookmarks: Bookmark[];
+  audioDelay: number;
+  subtitleDelay: number;
   equalizer: EqualizerState;
   videoAdjustments: VideoAdjustments;
   settings: AppSettings | null;
@@ -32,10 +36,11 @@ interface PlayerStore {
 
   activeModal: 'tracks' | 'equalizer' | 'video' | 'settings' | 'diagnostics' | null;
   settingsTab: 'general' | 'video' | 'equalizer' | 'diagnostics' | 'folders' | 'shortcuts';
-  activeDrawer: 'playlist' | 'library' | null;
+  activeDrawer: 'playlist' | 'library' | 'bookmarks' | null;
   controlsVisible: boolean;
   isFullscreen: boolean;
   isMiniPlayer: boolean;
+  isAlwaysOnTop: boolean;
   hudMessage: { text: string; icon: string } | null;
 
   // Actions
@@ -47,10 +52,13 @@ interface PlayerStore {
   setSettingsTab: (tab: PlayerStore['settingsTab']) => void;
   openSettings: (tab?: PlayerStore['settingsTab']) => void;
   cycleAspectRatio: () => Promise<string>;
+  adjustZoom: (delta: number) => Promise<void>;
+  resetZoom: () => Promise<void>;
   setActiveDrawer: (drawer: PlayerStore['activeDrawer']) => void;
   setIsFullscreen: (fullscreen: boolean) => void;
   toggleFullscreen: () => Promise<void>;
   toggleMiniPlayer: () => Promise<void>;
+  toggleAlwaysOnTop: () => Promise<void>;
   cycleAbLoop: () => Promise<void>;
   clearAbLoop: () => Promise<void>;
   // Playback commands
@@ -95,6 +103,10 @@ interface PlayerStore {
   fetchHistory: () => Promise<void>;
   fetchLibrary: () => Promise<void>;
   scanFolder: (path: string) => Promise<void>;
+  fetchBookmarks: () => Promise<void>;
+  addBookmark: () => Promise<void>;
+  removeBookmark: (id: number) => Promise<void>;
+  jumpToBookmark: (id: number) => Promise<void>;
 
   // Settings
   fetchSettings: () => Promise<void>;
@@ -132,6 +144,9 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
   },
   history: [],
   library: [],
+  bookmarks: [],
+  audioDelay: 0,
+  subtitleDelay: 0,
   equalizer: {
     enabled: false,
     preset: 'Flat',
@@ -161,6 +176,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
   controlsVisible: true,
   isFullscreen: false,
   isMiniPlayer: false,
+  isAlwaysOnTop: false,
   hudMessage: null,
 
   showHud: (text: string, icon: string = 'info') => {
@@ -194,6 +210,15 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     await get().setVideoAdjustments({ aspect_ratio: nextRatio });
     get().showHud(`Aspect Ratio: ${nextRatio.toUpperCase()}`, 'video');
     return nextRatio;
+  },
+  adjustZoom: async (delta) => {
+    const next = Math.max(0.5, Math.min(3.0, Number((get().videoAdjustments.zoom + delta).toFixed(2))));
+    await get().setVideoAdjustments({ zoom: next });
+    get().showHud(`Zoom ${next.toFixed(2)}x`, 'zoom');
+  },
+  resetZoom: async () => {
+    await get().setVideoAdjustments({ zoom: 1.0 });
+    get().showHud('Zoom 1.00x', 'zoom');
   },
   setActiveDrawer: (drawer) => set({ activeDrawer: drawer }),
   setIsFullscreen: (fullscreen) => set({ isFullscreen: fullscreen }),
@@ -335,8 +360,15 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     get().fetchPlaylist();
     get().fetchHistory();
     get().fetchLibrary();
+    get().fetchBookmarks();
     get().fetchSettings();
     get().fetchDiagnostics();
+    try {
+      const pinned = await invoke<boolean>('get_always_on_top');
+      set({ isAlwaysOnTop: pinned });
+    } catch (e) {
+      console.warn('Could not read always-on-top state', e);
+    }
   },
 
   fetchDiagnostics: async () => {
@@ -471,10 +503,12 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
   },
 
   setSpeed: async (speed) => {
+    const clamped = Math.max(0.25, Math.min(4.0, speed));
     set((s) => ({
-      status: { ...s.status, speed },
+      status: { ...s.status, speed: clamped },
     }));
-    await invoke('set_speed', { speed });
+    await invoke('set_speed', { speed: clamped });
+    get().showHud(`Speed ${clamped.toFixed(2).replace(/\.00$/, '')}x`, 'speed');
   },
 
   setAudioTrack: async (trackId) => {
@@ -534,14 +568,38 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
 
   frameStep: async (forward) => {
     await invoke('frame_step', { forward });
+    get().showHud(forward ? 'Frame +1' : 'Frame -1', 'step');
   },
 
   setAudioDelay: async (seconds) => {
+    set({ audioDelay: seconds });
     await invoke('set_audio_delay', { seconds });
   },
 
   setSubtitleDelay: async (seconds) => {
+    set({ subtitleDelay: seconds });
     await invoke('set_subtitle_delay', { seconds });
+  },
+
+  toggleAlwaysOnTop: async () => {
+    try {
+      const next = await invoke<boolean>('toggle_always_on_top');
+      set({ isAlwaysOnTop: next });
+      get().showHud(next ? 'Always on top' : 'Always on top off', 'pin');
+    } catch (e) {
+      console.warn('Native always-on-top toggle failed, falling back to window API', e);
+      try {
+        const win = getCurrentWebviewWindow();
+        const next = !get().isAlwaysOnTop;
+        if (!get().isMiniPlayer) {
+          await win.setAlwaysOnTop(next);
+        }
+        set({ isAlwaysOnTop: next });
+        get().showHud(next ? 'Always on top' : 'Always on top off', 'pin');
+      } catch (err) {
+        console.error('Always on top toggle failed', err);
+      }
+    }
   },
 
   setVideoAdjustments: async (partial) => {
@@ -650,6 +708,41 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
   scanFolder: async (path) => {
     const library = await invoke<LibraryItem[]>('scan_library_folder', { path });
     set({ library });
+  },
+
+  fetchBookmarks: async () => {
+    try {
+      const bookmarks = await invoke<Bookmark[]>('list_bookmarks');
+      set({ bookmarks });
+    } catch (e) {
+      console.warn('Failed to fetch bookmarks', e);
+    }
+  },
+
+  addBookmark: async () => {
+    const path = get().status.path;
+    if (!path) {
+      get().showHud('Open a file to bookmark', 'info');
+      return;
+    }
+    try {
+      const bookmark = await invoke<Bookmark>('add_bookmark');
+      await get().fetchBookmarks();
+      get().showHud(`Bookmark saved at ${Math.floor(bookmark.position)}s`, 'bookmark');
+    } catch (e) {
+      console.error('Failed to add bookmark', e);
+      get().showHud('Could not save bookmark', 'info');
+    }
+  },
+
+  removeBookmark: async (id) => {
+    await invoke('remove_bookmark', { id });
+    await get().fetchBookmarks();
+  },
+
+  jumpToBookmark: async (id) => {
+    await invoke('jump_to_bookmark', { id });
+    await get().fetchPlaylist();
   },
 
   fetchSettings: async () => {
