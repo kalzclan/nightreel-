@@ -1,4 +1,4 @@
-use crate::commands::playback::normalize_path;
+use crate::commands::playback::{maybe_resume_local, normalize_path, save_current_resume};
 use crate::state::AppState;
 use lumen_core::error::LumenError;
 use lumen_core::models::MediaSource;
@@ -44,9 +44,11 @@ pub async fn play_playlist_index(
     };
 
     if let Some(p) = path {
+        save_current_resume(&state).await;
         let source = MediaSource::from_path_or_url(&p);
         state.backend.load(&source).await?;
         state.backend.play().await?;
+        maybe_resume_local(&state, &p).await;
     }
 
     Ok(())
@@ -69,6 +71,7 @@ pub async fn remove_playlist_item(
                 let source = MediaSource::from_path_or_url(&item.path);
                 let _ = state.backend.load(&source).await;
                 let _ = state.backend.play().await;
+                maybe_resume_local(&state, &item.path).await;
             }
         } else {
             let _ = state.backend.stop().await;

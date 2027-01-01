@@ -19,6 +19,9 @@ import {
   AlertTriangle,
   Tv,
   Repeat,
+  StepBack,
+  StepForward,
+  Bookmark,
 } from 'lucide-react';
 import { usePlayerStore } from '../stores/playerStore';
 
@@ -42,6 +45,7 @@ export const TransportBar: React.FC = () => {
     toggleMiniPlayer,
     cycleAbLoop,
     openSettings,
+    frameStep,
   } = usePlayerStore();
 
   const [isHoveringSeek, setIsHoveringSeek] = useState(false);
@@ -341,12 +345,28 @@ export const TransportBar: React.FC = () => {
           </button>
 
           <button
+            className="glass-btn glass-btn-icon"
+            onClick={() => frameStep(false)}
+            title="Previous Frame (,)"
+          >
+            <StepBack size={16} />
+          </button>
+
+          <button
             className="glass-btn glass-btn-icon glass-btn-primary"
             onClick={togglePlay}
             style={{ width: '44px', height: '44px' }}
             title="Play / Pause (Space / K)"
           >
             {status.state === 'playing' ? <Pause size={22} /> : <Play size={22} />}
+          </button>
+
+          <button
+            className="glass-btn glass-btn-icon"
+            onClick={() => frameStep(true)}
+            title="Next Frame (.)"
+          >
+            <StepForward size={16} />
           </button>
 
           <button
@@ -454,7 +474,7 @@ export const TransportBar: React.FC = () => {
               className="glass-btn"
               style={{ padding: '4px 10px', fontSize: '11px', gap: '4px' }}
               onClick={() => setSpeedMenuOpen(!speedMenuOpen)}
-              title="Playback Speed"
+              title="Playback Speed ([ / ] , \\ to reset)"
             >
               <Gauge size={13} />
               <span>{status.speed}x</span>
@@ -553,6 +573,15 @@ export const TransportBar: React.FC = () => {
             title="Media Library & History (Ctrl+B)"
           >
             <LibraryIcon size={16} />
+          </button>
+
+          {/* Bookmarks Drawer */}
+          <button
+            className={`glass-btn glass-btn-icon ${activeDrawer === 'bookmarks' ? 'active' : ''}`}
+            onClick={() => setActiveDrawer(activeDrawer === 'bookmarks' ? null : 'bookmarks')}
+            title="Bookmarks (Ctrl+Shift+B)"
+          >
+            <Bookmark size={16} />
           </button>
 
           {/* A-B Loop */}

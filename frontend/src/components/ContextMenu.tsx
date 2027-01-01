@@ -11,6 +11,9 @@ import {
   FolderOpen,
   Tv,
   Repeat,
+  Pin,
+  Bookmark,
+  StepForward,
 } from 'lucide-react';
 import { usePlayerStore } from '../stores/playerStore';
 
@@ -32,6 +35,11 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, onClose }) => {
     cycleAbLoop,
     cycleAspectRatio,
     openSettings,
+    isAlwaysOnTop,
+    toggleAlwaysOnTop,
+    addBookmark,
+    frameStep,
+    setActiveDrawer,
   } = usePlayerStore();
 
   useEffect(() => {
@@ -42,7 +50,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, onClose }) => {
 
   // Adjust menu coordinates so it doesn't overflow screen boundaries
   const menuWidth = 220;
-  const menuHeight = 320;
+  const menuHeight = 460;
   const adjustedX = Math.min(x, window.innerWidth - menuWidth - 10);
   const adjustedY = Math.min(y, window.innerHeight - menuHeight - 10);
 
@@ -93,9 +101,29 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, onClose }) => {
       action: () => cycleAspectRatio(),
     },
     {
+      label: 'Next Frame (.)',
+      icon: <StepForward size={14} />,
+      action: () => frameStep(true),
+    },
+    {
       label: 'A-B Loop (L)',
       icon: <Repeat size={14} />,
       action: () => cycleAbLoop(),
+    },
+    {
+      label: isAlwaysOnTop ? 'Always on Top: On' : 'Always on Top (Ctrl+T)',
+      icon: <Pin size={14} />,
+      action: () => toggleAlwaysOnTop(),
+    },
+    {
+      label: 'Add Bookmark (Ctrl+D)',
+      icon: <Bookmark size={14} />,
+      action: () => addBookmark(),
+    },
+    {
+      label: 'Bookmarks...',
+      icon: <Bookmark size={14} />,
+      action: () => setActiveDrawer('bookmarks'),
     },
     {
       label: 'Mini-Player (PiP)',
