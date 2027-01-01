@@ -30,8 +30,8 @@ interface PlayerStore {
   settings: AppSettings | null;
   diagnostics: import('../types').MpvDiagnostics | null;
 
-  activeModal: 'tracks' | 'equalizer' | 'video' | 'settings' | 'open_url' | 'diagnostics' | 'sponsor' | null;
-  settingsTab: 'general' | 'video' | 'equalizer' | 'diagnostics' | 'folders' | 'shortcuts' | 'sponsor';
+  activeModal: 'tracks' | 'equalizer' | 'video' | 'settings' | 'diagnostics' | null;
+  settingsTab: 'general' | 'video' | 'equalizer' | 'diagnostics' | 'folders' | 'shortcuts';
   activeDrawer: 'playlist' | 'library' | null;
   controlsVisible: boolean;
   isFullscreen: boolean;
@@ -53,12 +53,9 @@ interface PlayerStore {
   toggleMiniPlayer: () => Promise<void>;
   cycleAbLoop: () => Promise<void>;
   clearAbLoop: () => Promise<void>;
-  openExternalUrl: (url: string) => Promise<void>;
-
   // Playback commands
   openMedia: (paths: string[]) => Promise<void>;
   openFolder: (path: string) => Promise<void>;
-  openUrl: (url: string) => Promise<void>;
   play: () => Promise<void>;
   pause: () => Promise<void>;
   togglePlay: () => Promise<void>;
@@ -376,20 +373,6 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     }
   },
 
-  openUrl: async (url) => {
-    document.documentElement.classList.add('media-loaded');
-    document.body.classList.add('media-loaded');
-    try {
-      const pl = await invoke<Playlist>('open_url', { url });
-      set({ playlist: pl });
-      if (pl.items.length > 1) {
-        set({ activeDrawer: 'playlist' });
-      }
-    } catch (e) {
-      console.error('Failed to open URL', e);
-    }
-  },
-
   play: async () => {
     set((s) => ({ status: { ...s.status, state: 'playing' } }));
     await invoke('play');
@@ -546,15 +529,6 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       set({ status: st });
     } catch (e) {
       console.error('Failed to clear AB loop', e);
-    }
-  },
-
-  openExternalUrl: async (url: string) => {
-    try {
-      await invoke('open_external_url', { url });
-    } catch (e) {
-      console.error('Failed to open external URL', e);
-      window.open(url, '_blank');
     }
   },
 

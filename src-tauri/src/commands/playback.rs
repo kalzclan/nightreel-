@@ -71,8 +71,18 @@ pub async fn open_media(
 
     for p in &paths {
         let clean = normalize_path(p);
+        if MediaSource::is_network_location(&clean) || MediaSource::is_network_location(p) {
+            continue;
+        }
         let item = PlaylistItem::new(clean, None, None);
         playlist.add(item);
+    }
+
+    if playlist.items.is_empty() {
+        drop(playlist);
+        return Err(LumenError::InvalidOperation(
+            "Network and online media are disabled; open a local file instead".to_string(),
+        ));
     }
 
     let cloned_pl = playlist.clone();
@@ -124,60 +134,6 @@ pub async fn open_folder(path: String, state: State<'_, AppState>) -> Result<Pla
         state.backend.play().await?;
     }
 
-    Ok(cloned_pl)
-}
-
-#[tauri::command]
-pub async fn open_url(url: String, state: State<'_, AppState>) -> Result<Playlist, LumenError> {
-    save_current_resume(&state).await;
-
-    let clean = url.trim().to_string();
-
-    // Check if the URL points to an M3U/PLS channel playlist
-    let lower = clean.to_lowercase();
-    if lower.contains(".m3u") || lower.contains(".pls") {
-        if let Ok(output) = std::process::Command::new("curl.exe")
-            .args(["-s", "-L", "-m", "10", &clean])
-            .output()
-        {
-            let text = String::from_utf8_lossy(&output.stdout);
-            let is_hls = text.contains("#EXT-X-TARGETDURATION")
-                || text.contains("#EXT-X-STREAM-INF")
-                || text.contains("#EXT-X-MEDIA-SEQUENCE");
-
-            if text.contains("#EXTINF:") && !is_hls {
-                let mut parsed_pl = Playlist::from_m3u(&text);
-                if !parsed_pl.items.is_empty() {
-                    // Limit huge playlists to max 1000 channels to maintain responsive UI
-                    if parsed_pl.items.len() > 1000 {
-                        parsed_pl.items.truncate(1000);
-                    }
-                    parsed_pl.current_index = Some(0);
-                    let mut pl = state.playlist.write().await;
-                    *pl = parsed_pl.clone();
-                    drop(pl);
-
-                    if let Some(first) = parsed_pl.items.first() {
-                        let source = MediaSource::from_path_or_url(&first.path);
-                        let _ = state.backend.load(&source).await;
-                        let _ = state.backend.play().await;
-                    }
-                    return Ok(parsed_pl);
-                }
-            }
-        }
-    }
-
-    let source = MediaSource::from_path_or_url(&clean);
-
-    let mut playlist = state.playlist.write().await;
-    playlist.clear();
-    playlist.add(PlaylistItem::new(clean, None, None));
-    let cloned_pl = playlist.clone();
-    drop(playlist);
-
-    state.backend.load(&source).await?;
-    state.backend.play().await?;
     Ok(cloned_pl)
 }
 
@@ -506,26 +462,6 @@ pub async fn clear_ab_loop(state: State<'_, AppState>) -> Result<PlaybackStatus,
     Ok(state.backend.get_status().await)
 }
 
-#[tauri::command]
-pub async fn open_external_url(url: String) -> Result<(), LumenError> {
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        let _ = std::process::Command::new("cmd")
-            .creation_flags(0x08000000) // CREATE_NO_WINDOW
-            .args(["/c", "start", "", &url])
-            .spawn();
-    }
-    #[cfg(target_os = "linux")]
-    {
-        let _ = std::process::Command::new("xdg-open").arg(&url).spawn();
-    }
-    #[cfg(target_os = "macos")]
-    {
-        let _ = std::process::Command::new("open").arg(&url).spawn();
-    }
-    Ok(())
-}
 
 #[tauri::command]
 pub async fn open_default_apps_settings() -> Result<(), LumenError> {
@@ -627,13 +563,11 @@ pub fn extract_media_paths_from_args(args: &[String]) -> Vec<String> {
         if trimmed.is_empty() {
             continue;
         }
+        if MediaSource::is_network_location(trimmed) {
+            continue;
+        }
         let path = std::path::Path::new(trimmed);
-        if path.exists()
-            || trimmed.starts_with("http://")
-            || trimmed.starts_with("https://")
-            || trimmed.starts_with("rtsp://")
-            || trimmed.starts_with("file://")
-        {
+        if path.exists() || trimmed.starts_with("file://") {
             media_paths.push(trimmed.to_string());
         }
     }

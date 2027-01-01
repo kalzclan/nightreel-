@@ -2,13 +2,11 @@ import React from 'react';
 import {
   FolderOpen,
   FileVideo,
-  Globe,
   Camera,
   Settings,
   Cpu,
   Zap,
   X,
-  Heart,
 } from 'lucide-react';
 import { usePlayerStore } from '../stores/playerStore';
 import { pickMediaFiles, pickFolder } from '../utils/filePicker';
@@ -21,7 +19,6 @@ export const TitleBar: React.FC = () => {
     stopMedia,
     takeScreenshot,
     activeModal,
-    setActiveModal,
     openSettings,
   } = usePlayerStore();
 
@@ -180,16 +177,6 @@ export const TitleBar: React.FC = () => {
         </button>
 
         <button
-          className="glass-btn"
-          style={{ padding: '6px 10px', fontSize: '12px' }}
-          onClick={() => setActiveModal(activeModal === 'open_url' ? null : 'open_url')}
-          title="Open Stream URL (Ctrl+U)"
-        >
-          <Globe size={14} />
-          <span>URL</span>
-        </button>
-
-        <button
           className="glass-btn glass-btn-icon"
           style={{ width: '32px', height: '32px' }}
           onClick={handleScreenshot}
@@ -205,19 +192,6 @@ export const TitleBar: React.FC = () => {
           title="Settings & Controls"
         >
           <Settings size={15} />
-        </button>
-
-        <button
-          className={`glass-btn glass-btn-icon ${activeModal === 'sponsor' ? 'active' : ''}`}
-          style={{ width: '32px', height: '32px' }}
-          onClick={() => setActiveModal(activeModal === 'sponsor' ? null : 'sponsor')}
-          title="Sponsor Lumen (Support Development)"
-        >
-          <Heart
-            size={15}
-            color="#ec4899"
-            fill={activeModal === 'sponsor' ? '#ec4899' : 'rgba(236, 72, 153, 0.3)'}
-          />
         </button>
 
         {status.path && (

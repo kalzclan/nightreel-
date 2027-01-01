@@ -77,7 +77,6 @@ impl Default for AppSettings {
         shortcuts.insert("toggle_fullscreen".to_string(), "f".to_string());
         shortcuts.insert("exit_fullscreen".to_string(), "Escape".to_string());
         shortcuts.insert("open_file".to_string(), "Control+o".to_string());
-        shortcuts.insert("open_url".to_string(), "Control+u".to_string());
         shortcuts.insert("open_folder".to_string(), "Control+Shift+O".to_string());
         shortcuts.insert("screenshot".to_string(), "s".to_string());
         shortcuts.insert("next_item".to_string(), "n".to_string());

@@ -9,7 +9,6 @@ import {
   Activity,
   Camera,
   FolderOpen,
-  Heart,
   Tv,
   Repeat,
 } from 'lucide-react';
@@ -113,11 +112,6 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, onClose }) => {
       label: 'Settings...',
       icon: <FolderOpen size={14} />,
       action: () => setActiveModal('settings'),
-    },
-    {
-      label: 'Sponsor Lumen...',
-      icon: <Heart size={14} color="#ec4899" fill="rgba(236,72,153,0.3)" />,
-      action: () => setActiveModal('sponsor'),
     },
   ];
 

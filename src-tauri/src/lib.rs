@@ -57,7 +57,6 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_shell::init())
         .setup(|app| {
             let window: WebviewWindow = app
                 .get_webview_window("main")
@@ -164,7 +163,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             open_media,
             open_folder,
-            open_url,
             play,
             pause,
             toggle_play,
@@ -214,7 +212,6 @@ pub fn run() {
             toggle_mini_player,
             cycle_ab_loop,
             clear_ab_loop,
-            open_external_url,
             open_default_apps_settings,
             register_file_associations,
             get_cli_media
